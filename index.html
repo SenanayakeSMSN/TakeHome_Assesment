@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>KSA Telecom Analytics Suite</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Leaflet CSS & JS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    
+    <style>
+        body {
+            background: linear-gradient(135deg, #0f172a 0%, #020617 100%);
+            min-height: 100vh;
+        }
+        #map { 
+            height: 380px; 
+            width: 100%; 
+            border-radius: 0.75rem; 
+            z-index: 1;
+            box-shadow: 0 0 20px rgba(16, 185, 129, 0.15);
+        }
+        .glass-card {
+            background: rgba(15, 23, 42, 0.6);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+            transition: all 0.3s ease;
+        }
+        .glass-card:hover {
+            border-color: rgba(99, 102, 241, 0.3);
+            box-shadow: 0 8px 32px 0 rgba(99, 102, 241, 0.1);
+        }
+        .gradient-header {
+            background: linear-gradient(90deg, #1e1b4b 0%, #0f172a 100%);
+            border-bottom: 2px solid #6366f1;
+        }
+        .nav-link.active {
+            background: linear-gradient(90deg, rgba(99, 102, 241, 0.2) 0%, rgba(99, 102, 241, 0) 100%);
+            border-left: 4px solid #6366f1;
+            color: #ffffff;
+        }
+    </style>
+</head>
+<body class="text-slate-100 font-sans antialiased flex flex-col h-screen overflow-hidden">
+
+    <!-- Header Section -->
+    <header class="gradient-header px-6 py-4 flex flex-wrap justify-between items-center gap-4 shadow-xl shrink-0">
+        <div class="flex items-center gap-3">
+            <div class="bg-emerald-500/20 p-2 rounded-xl border border-emerald-500/40 animate-pulse">
+                <span class="text-xl">🇸🇦</span>
+            </div>
+            <div>
+                <h1 class="text-xl font-extrabold tracking-wider bg-gradient-to-r from-emerald-400 via-cyan-400 to-indigo-400 bg-clip-text text-transparent">
+                    KSA TELECOM CONTROL PANEL
+                </h1>
+                <p class="text-[10px] font-mono text-cyan-400 tracking-widest uppercase mt-0.5">Real-Time Analytics Engine</p>
+            </div>
+        </div>
+        
+        <!-- Controls Selector -->
+        <div class="bg-slate-900/90 p-1 rounded-xl border border-slate-700/60 flex items-center gap-2 shadow-inner">
+            <span class="text-xs font-mono text-slate-400 px-2 uppercase tracking-wider">Target Node:</span>
+            <select id="brandSelector" class="bg-gradient-to-r from-indigo-600 to-blue-600 hover:from-indigo-500 hover:to-blue-500 text-white font-bold rounded-lg px-3 py-1.5 text-xs focus:outline-none ring-2 ring-indigo-400/20 transition-all cursor-pointer">
+                <option value="Brand 1" class="bg-slate-900">Brand 1</option>
+                <option value="Brand 2" class="bg-slate-900">Brand 2</option>
+                <option value="Brand 3" class="bg-slate-900">Brand 3</option>
+                <option value="Brand 4" class="bg-slate-900" selected>Brand 4</option>
+                <option value="Brand 5" class="bg-slate-900">Brand 5</option>
+                <option value="Brand 6" class="bg-slate-900">Brand 6</option>
+                <option value="Brand 7" class="bg-slate-900">Brand 7</option>
+                <option value="Brand 8" class="bg-slate-900">Brand 8</option>
+            </select>
+        </div>
+    </header>
+
+    <!-- Main Workspace Layout Base Container -->
+    <div class="flex flex-1 overflow-hidden">
+        
+        <!-- Interactive Multi-Page Navigation Sidebar Controls -->
+        <aside class="w-64 bg-slate-950/80 border-r border-slate-800/80 p-4 flex flex-col justify-between shrink-0">
+            <div class="space-y-6">
+                <div>
+                    <span class="text-[10px] font-mono tracking-widest uppercase text-slate-500 block mb-3">Core Navigation Pages</span>
+                    <nav class="space-y-1">
+                        <button onclick="switchPage('brand-health')" id="btn-brand-health" class="nav-link w-full text-left px-3 py-2.5 rounded-lg text-slate-400 text-sm font-medium flex items-center gap-2.5 transition-all active">
+                            <span>📊</span> Brand Health Matrix
+                        </button>
+                        <button onclick="switchPage('telco-kpis')" id="btn-telco-kpis" class="nav-link w-full text-left px-3 py-2.5 rounded-lg text-slate-400 text-sm font-medium flex items-center gap-2.5 transition-all">
+                            <span>⚡</span> Advanced Telco KPIs
+                        </button>
+                        <button onclick="switchPage('regional-distribution')" id="btn-regional-distribution" class="nav-link w-full text-left px-3 py-2.5 rounded-lg text-slate-400 text-sm font-medium flex items-center gap-2.5 transition-all">
+                            <span>🗺️</span> Regional Benchmarking
+                        </button>
+                    </nav>
+                </div>
+
+                <!-- Global Live Operational Indicators Summary Widget -->
+                <div class="bg-slate-900/60 p-3 rounded-xl border border-slate-800">
+                    <span class="text-[9px] font-mono uppercase text-slate-400 tracking-wider block mb-2">Live Filters Applied</span>
+                    <div id="selectedRegionBadge" class="bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 font-mono text-[11px] px-2.5 py-1 rounded-md mb-2">
+                        📍 All KSA Regions
+                    </div>
+                </div>
+            </div>
+
+            <div class="border-t border-slate-800/80 pt-3 text-center">
+                <p class="text-[10px] font-mono text-slate-600">Simulated 2025 Market Matrix</p>
+            </div>
+        </aside>
+
+        <!-- Dynamic Page Display Container Window -->
+        <main class="flex-1 overflow-y-auto p-6 space-y-6">
+
+            <!-- PAGE 1: Brand Health Core Matrix Workspace View -->
+            <div id="page-brand-health" class="page-view space-y-6">
+                <section class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <div class="lg:col-span-2 glass-card rounded-2xl p-6 space-y-2">
+                        <h2 class="text-base font-bold text-white tracking-wide">Geographic Distribution Network Map</h2>
+                        <p class="text-xs text-slate-400">Click telemetry pins to run dynamic structural updates across charts</p>
+                        <div id="map" class="border border-slate-700/50 mt-2"></div>
+                    </div>
+
+                    <div class="glass-card rounded-2xl p-6 flex flex-col justify-between border-t-4 border-t-rose-500">
+                        <div>
+                            <h2 class="text-base font-bold text-white tracking-wide">Friction Conversion Attrition Gap</h2>
+                            <p class="text-xs text-slate-400 mt-1">Measuring target visibility conversion rate against user trial capture bounds.</p>
+                        </div>
+                        <div class="space-y-5 my-4">
+                            <div class="bg-slate-900/60 p-3.5 rounded-xl border border-slate-800">
+                                <div class="flex justify-between items-end mb-1.5">
+                                    <span class="text-[10px] font-mono uppercase tracking-wider text-cyan-400 font-semibold">1. Familiarity Index</span>
+                                    <span id="kpiFamiliarity" class="text-xl font-black text-white font-mono">76.09%</span>
+                                </div>
+                                <div class="w-full bg-slate-950 h-2.5 rounded-full overflow-hidden p-0.5 border border-slate-800">
+                                    <div id="barFamiliarity" class="bg-gradient-to-r from-cyan-500 to-blue-500 h-full rounded-full transition-all duration-500" style="width: 76.09%"></div>
+                                </div>
+                            </div>
+                            <div class="bg-slate-900/60 p-3.5 rounded-xl border border-slate-800">
+                                <div class="flex justify-between items-end mb-1.5">
+                                    <span class="text-[10px] font-mono uppercase tracking-wider text-rose-400 font-semibold">2. Usage Trial Conversion</span>
+                                    <span id="kpiTrial" class="text-xl font-black text-white font-mono">9.58%</span>
+                                </div>
+                                <div class="w-full bg-slate-950 h-2.5 rounded-full overflow-hidden p-0.5 border border-slate-800">
+                                    <div id="barTrial" class="bg-gradient-to-r from-rose-500 to-purple-600 h-full rounded-full transition-all duration-500" style="width: 9.58%"></div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="bg-slate-950/60 p-2.5 rounded-lg border border-slate-800 text-center text-[10px] font-mono text-slate-500">
+                            Dynamic dataset scaling active
+                        </div>
+                    </div>
+                </section>
+
+                <section class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div class="glass-card rounded-2xl p-6 space-y-2 border-l-4 border-l-emerald-500">
+                        <h3 class="text-sm font-bold text-white tracking-wide">Multi-Play Product Sub-Line Market Share Breakdown</h3>
+                        <div class="h-64 relative flex items-center justify-center bg-slate-950/20 rounded-xl border border-slate-900/60 p-2">
+                            <canvas id="marketShareChart"></canvas>
+                        </div>
+                    </div>
+                    <div class="glass-card rounded-2xl p-6 space-y-2 border-l-4 border-l-violet-500">
+                        <h3 class="text-sm font-bold text-white tracking-wide">Attitudinal Consumer Perception Structural Radar</h3>
+                        <div class="h-64 relative flex items-center justify-center bg-slate-950/20 rounded-xl border border-slate-900/60 p-2">
+                            <canvas id="perceptionChart"></canvas>
+                        </div>
+                    </div>
+                </section>
+            </div>
+
+            <!-- PAGE 2: Advanced Telco Infrastructure KPIs Workspace View -->
+            <div id="page-telco-kpis" class="page-view hidden space-y-6">
+                <!-- Advanced Card KPI Grid Block -->
+                <section class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                    <div class="bg-slate-950/50 border border-slate-800 p-4 rounded-xl flex items-center justify-between">
+                        <div>
+                            <span class="text-[10px] font-mono uppercase tracking-wider text-slate-400 block">ARPU (SAR/Mo)</span>
+                            <span id="txt-arpu" class="text-2xl font-black font-mono text-cyan-400 mt-1 block">142.50</span>
+                        </div>
+                        <span class="text-2xl opacity-40">💳</span>
+                    </div>
+                    <div class="bg-slate-950/50 border border-slate-800 p-4 rounded-xl flex items-center justify-between">
+                        <div>
+                            <span class="text-[10px] font-mono uppercase tracking-wider text-slate-400 block">Churn Attrition Rate</span>
+                            <span id="txt-churn" class="text-2xl font-black font-mono text-rose-400 mt-1 block">2.41%</span>
+                        </div>
+                        <span class="text-2xl opacity-40">📉</span>
+                    </div>
+                    <div class="bg-slate-950/50 border border-slate-800 p-4 rounded-xl flex items-center justify-between">
+                        <div>
+                            <span class="text-[10px] font-mono uppercase tracking-wider text-slate-400 block">Avg Core Network Latency</span>
+                            <span id="txt-latency" class="text-2xl font-black font-mono text-emerald-400 mt-1 block">18.4 ms</span>
+                        </div>
+                        <span class="text-2xl opacity-40">⚡</span>
+                    </div>
+                    <div class="bg-slate-950/50 border border-slate-800 p-4 rounded-xl flex items-center justify-between">
+                        <div>
+                            <span class="text-[10px] font-mono uppercase tracking-wider text-slate-400 block">Subscriber Lifetime Value</span>
+                            <span id="txt-clv" class="text-2xl font-black font-mono text-amber-400 mt-1 block">3,420 SAR</span>
+                        </div>
+                        <span class="text-2xl opacity-40">💎</span>
+                    </div>
+                </section>
+
+                <section class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <div class="glass-card rounded-2xl p-6 space-y-2 border-t-4 border-t-amber-500 lg:col-span-1">
+                        <h3 class="text-sm font-bold text-white tracking-wide">Macro Network Access Segmentation</h3>
+                        <div class="h-64 relative flex items-center justify-center bg-slate-950/20 rounded-xl border border-slate-900/60 p-2">
+                            <canvas id="userSharePieChart"></canvas>
+                        </div>
+                    </div>
+                    <div class="glass-card rounded-2xl p-6 space-y-2 border-t-4 border-t-pink-500 lg:col-span-2">
+                        <h3 class="text-sm font-bold text-white tracking-wide">Run-Rate Customer Data Usage Growth Timeline</h3>
+                        <div class="h-64 relative flex items-center justify-center bg-slate-950/20 rounded-xl border border-slate-900/60 p-2">
+                            <canvas id="dataGrowthLineChart"></canvas>
+                        </div>
+                    </div>
+                </section>
+            </div>
+
+            <!-- PAGE 3: Regional Benchmarking Matrix Workspace View -->
+            <div id="page-regional-distribution" class="page-view hidden space-y-6">
+                <div class="glass-card rounded-2xl p-6 space-y-4 border-l-4 border-l-blue-500">
+                    <div>
+                        <h3 class="text-base font-bold text-white tracking-wide">Cross-Regional Telemetry Vector Performance Benchmark</h3>
+                        <p class="text-xs text-slate-400 mt-0.5">Comparative review across core operational zones within Saudi Arabia</p>
+                    </div>
+                    <div class="h-96 relative flex items-center justify-center bg-slate-950/20 rounded-xl border border-slate-900/60 p-4">
+                        <canvas id="regionalBenchmarkChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <!-- Data Logic Execution Scripts Block Engine -->
+    <script>
+        // Instance variables
+        let marketShareChartInstance = null;
+        let perceptionChartInstance = null;
+        let userSharePieChartInstance = null;
+        let dataGrowthLineChartInstance = null;
+        let regionalBenchmarkChartInstance = null;
+        
+        let selectedRegion = "All KSA Regions";
+        let leafletMap = null;
+
+        // Unified relational analytical database object
+        const database = {
+            "Brand 4": { familiarity: 76.09, trial: 9.58, share: [25.0, 22.0, 21.5, 23.7], metrics: [80, 81, 28, 27, 36, 32], segments: [45, 30, 25], timeline: [22, 28, 35, 49], arpu: 142.50, churn: 2.41, latency: 18.4, clv: 3420, regional: [76, 68, 81, 52] },
+            "Brand 5": { familiarity: 92.10, trial: 64.20, share: [51.0, 65.0, 56.7, 48.0], metrics: [92, 91, 58, 62, 55, 49], segments: [60, 25, 15], timeline: [65, 78, 92, 115], arpu: 188.20, churn: 1.15, latency: 12.1, clv: 5800, regional: [92, 89, 94, 85] },
+            "Brand 1": { familiarity: 45.30, trial: 12.10, share: [12.0, 8.0, 10.0, 15.0], metrics: [62, 52, 35, 41, 29, 24], segments: [30, 40, 30], timeline: [12, 15, 18, 24], arpu: 95.00,  churn: 4.20, latency: 24.5, clv: 1850, regional: [45, 38, 49, 31] },
+            "Brand 2": { familiarity: 55.00, trial: 18.50, share: [14.5, 11.0, 12.0, 18.0], metrics: [68, 60, 39, 38, 31, 44], segments: [35, 35, 30], timeline: [18, 22, 29, 36], arpu: 112.00, churn: 3.85, latency: 21.0, clv: 2400, regional: [55, 50, 58, 42] },
+            "Brand 3": { familiarity: 62.15, trial: 22.40, share: [18.0, 15.0, 14.0, 21.0], metrics: [73, 68, 42, 45, 33, 56], segments: [40, 30, 30], timeline: [25, 32, 41, 53], arpu: 124.50, churn: 3.10, latency: 19.2, clv: 2900, regional: [62, 58, 66, 48] },
+            "Brand 6": { familiarity: 38.00, trial: 8.90,  share: [5.0, 3.0, 4.0, 11.5],   metrics: [58, 48, 52, 49, 40, 20], segments: [20, 50, 30], timeline: [8, 12, 14, 21],   arpu: 88.00,  churn: 5.12, latency: 28.0, clv: 1420, regional: [38, 30, 41, 25] },
+            "Brand 7": { familiarity: 31.20, trial: 5.40,  share: [3.0, 1.5, 2.0, 8.0],    metrics: [56, 41, 48, 51, 42, 17], segments: [15, 55, 30], timeline: [5, 8, 11, 16],    arpu: 79.50,  churn: 5.90, latency: 32.2, clv: 1150, regional: [31, 26, 34, 19] },
+            "Brand 8": { familiarity: 29.50, trial: 14.20, share: [4.0, 2.0, 2.5, 9.0],    metrics: [64, 50, 55, 53, 45, 22], segments: [50, 20, 30], timeline: [14, 19, 23, 31],   arpu: 84.00,  churn: 4.80, latency: 26.1, clv: 1350, regional: [29, 22, 33, 20] }
+        };
+
+        function switchPage(pageId) {
+            document.querySelectorAll('.page-view').forEach(p => p.classList.add('hidden'));
+            document.querySelectorAll('.nav-link').forEach(b => b.classList.remove('active'));
+            
+            document.getElementById(`page-${pageId}`).classList.remove('hidden');
+            document.getElementById(`btn-${pageId}`).classList.add('active');
+
+            if (pageId === 'brand-health' && leafletMap) {
+                setTimeout(() => leafletMap.invalidateSize(), 50);
+            }
+        }
+
+        function initMap() {
+            leafletMap = L.map('map').setView([24.7136, 46.6753], 5);
+            
+            L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+                attribution: '&copy; CARTO'
+            }).addTo(leafletMap);
+
+            const regions = [
+                { name: "Riyadh Province (HQ)", coords: [24.7136, 46.6753] },
+                { name: "Western Province (Jeddah)", coords: [21.5433, 39.1728] },
+                { name: "Eastern Province (Dammam)", coords: [26.4207, 50.0888] },
+                { name: "Southern Hub (Asir)", coords: [18.2164, 42.5053] }
+            ];
+
+            regions.forEach(r => {
+                const marker = L.circleMarker(r.coords, {
+                    radius: 9, fillColor: '#10b981', color: '#6366f1', weight: 2, fillOpacity: 0.8
+                }).addTo(leafletMap);
+
+                marker.bindPopup(`<b class="text-slate-900">${r.name}</b><br><span class="text-xs text-slate-600">Click to run systemic data filter shifts</span>`);
+                
+                marker.on('click', () => {
+                    selectedRegion = r.name;
+                    document.getElementById('selectedRegionBadge').innerText = `📍 ${r.name}`;
+                    updateDashboard();
+                });
+            });
+
+            leafletMap.on('click', (e) => {
+                if(e.originalEvent.target.id === "map") {
+                    selectedRegion = "All KSA Regions";
+                    document.getElementById('selectedRegionBadge').innerText = "📍 All KSA Regions";
+                    updateDashboard();
+                }
+            });
+        }
+
+        function updateDashboard() {
+            const currentBrand = document.getElementById('brandSelector').value;
+            const data = database[currentBrand];
+            
+            let multiplier = 1.0;
+            if (selectedRegion.includes("Western")) multiplier = 0.92;
+            if (selectedRegion.includes("Eastern")) multiplier = 1.06;
+            if (selectedRegion.includes("Southern")) multiplier = 0.78;
+
+            // --- PAGE 1 METRICS ---
+            const finalFam = Math.min((data.familiarity * multiplier), 100).toFixed(2);
+            const finalTrial = Math.min((data.trial * multiplier), 100).toFixed(2);
+            document.getElementById('kpiFamiliarity').innerText = finalFam + '%';
+            document.getElementById('barFamiliarity').style.width = finalFam + '%';
+            document.getElementById('kpiTrial').innerText = finalTrial + '%';
+            document.getElementById('barTrial').style.width = finalTrial + '%';
+
+            const shareData = data.share.map(v => (v * multiplier).toFixed(1));
+            if (marketShareChartInstance) {
+                marketShareChartInstance.data.datasets[0].data = shareData;
+                marketShareChartInstance.update();
+            } else {
+                const ctx1 = document.getElementById('marketShareChart').getContext('2d');
+                marketShareChartInstance = new Chart(ctx1, {
+                    type: 'bar',
+                    data: {
+                        labels: ['Home Fiber Internet', 'Landline Voice', 'Paid Entertainment TV', 'Mobile Digital App'],
+                        datasets: [{
+                            label: 'Ecosystem Line Share', data: shareData, backgroundColor: 'rgba(6, 182, 212, 0.5)', borderColor: '#06b6d4', borderWidth: 2, borderRadius: 5
+                        }]
+                    },
+                    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: '#94a3b8' } }, x: { ticks: { color: '#94a3b8' } } } }
+                });
+            }
+
+            const metricData = data.metrics.map(v => Math.min(v * multiplier, 100).toFixed(1));
+            if (perceptionChartInstance) {
+                perceptionChartInstance.data.datasets[0].data = metricData;
+                perceptionChartInstance.update();
+            } else {
+                const ctx2 = document.getElementById('perceptionChart').getContext('2d');
+                perceptionChartInstance = new Chart(ctx2, {
+                    type: 'radar',
+                    data: {
+                        labels: ['Quality Factor', 'Reputation Metric', 'Value Focus', 'Promo Appeal', 'Billing Transparency', 'Service Ecosystem'],
+                        datasets: [{ data: metricData, backgroundColor: 'rgba(139, 92, 246, 0.25)', borderColor: '#a78bfa', pointBackgroundColor: '#c084fc', borderWidth: 2 }]
+                    },
+                    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { r: { grid: { color: 'rgba(255,255,255,0.07)' }, angleLines: { color: 'rgba(255,255,255,0.07)' }, pointLabels: { color: '#94a3b8' }, ticks: { display: false } } } }
+                });
+            }
+
+            // --- PAGE 2 METRICS ---
+            document.getElementById('txt-arpu').innerText = (data.arpu * multiplier).toFixed(2);
+            document.getElementById('txt-churn').innerText = (data.churn * (2 - multiplier)).toFixed(2) + '%'; // Inverse calculation logic for drop metrics
+            document.getElementById('txt-latency').innerText = (data.latency * (2 - multiplier)).toFixed(1) + ' ms';
+            document.getElementById('txt-clv').innerText = Math.round(data.clv * multiplier).toLocaleString() + ' SAR';
+
+            if (userSharePieChartInstance) {
+                userSharePieChartInstance.data.datasets[0].data = data.segments;
+                userSharePieChartInstance.update();
+            } else {
+                const ctx3 = document.getElementById('userSharePieChart').getContext('2d');
+                userSharePieChartInstance = new Chart(ctx3, {
+                    type: 'pie',
+                    data: {
+                        labels: ['Consumer Mobility', 'Corporate B2B', 'Fixed Lines'],
+                        datasets: [{ data: data.segments, backgroundColor: ['rgba(245, 158, 11, 0.65)', 'rgba(236, 72, 153, 0.65)', 'rgba(99, 102, 241, 0.65)'], borderStrokeColor: '#1e293b' }]
+                    },
+                    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { color: '#cbd5e1', font: { size: 10 } } } } }
+                });
+            }
+
+            const dataGrowthData = data.timeline.map(v => (v * multiplier).toFixed(1));
+            if (dataGrowthLineChartInstance) {
+                dataGrowthLineChartInstance.data.datasets[0].data = dataGrowthData;
+                dataGrowthLineChartInstance.update();
+            } else {
+                const ctx4 = document.getElementById('dataGrowthLineChart').getContext('2d');
+                dataGrowthLineChartInstance = new Chart(ctx4, {
+                    type: 'line',
+                    data: {
+                        labels: ['Q1 Access Baseline', 'Q2 Valuation Metrics', 'Q3 Shift Matrix', 'Q4 Expansion Targets'],
+                        datasets: [{ label: 'Data Consumption (Petabytes)', data: dataGrowthData, borderColor: '#ec4899', backgroundColor: 'rgba(236, 72, 153, 0.1)', fill: true, tension: 0.4, borderWidth: 3 }]
+                    },
+                    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { color: '#cbd5e1' } } }, scales: { y: { grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: '#94a3b8' } }, x: { ticks: { color: '#94a3b8' } } } }
+                });
+            }
+
+            // --- PAGE 3 METRICS ---
+            const regionalBase = data.regional;
+            if (regionalBenchmarkChartInstance) {
+                regionalBenchmarkChartInstance.data.datasets[0].data = regionalBase;
+                regionalBenchmarkChartInstance.update();
+            } else {
+                const ctx5 = document.getElementById('regionalBenchmarkChart').getContext('2d');
+                regionalBenchmarkChartInstance = new Chart(ctx5, {
+                    type: 'bar',
+                    data: {
+                        labels: ['Riyadh Province (HQ Cluster)', 'Western Province (Jeddah Hub)', 'Eastern Province (Dammam Complex)', 'Southern Hub (Asir Node)'],
+                        datasets: [{ label: 'Regional Subscription Index Score', data: regionalBase, backgroundColor: 'rgba(99, 102, 241, 0.6)', borderColor: '#6366f1', borderWidth: 2, borderRadius: 6 }]
+                    },
+                    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: '#94a3b8' }, min: 0, max: 100 }, x: { ticks: { color: '#94a3b8' } } } }
+                });
+            }
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            initMap();
+            updateDashboard();
+            document.getElementById('brandSelector').addEventListener('change', updateDashboard);
+        });
+    </script>
+</body>
+</html>
